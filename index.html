@@ -62,7 +62,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
 .dialog .subtitle{margin:0 auto 17px;max-width:265px;color:#5484a6;font-size:12px;line-height:1.55}
 .primary-btn,.secondary-btn{width:100%;min-height:47px;padding:12px 17px;border-radius:16px;font-weight:1000;letter-spacing:1px;font-size:12px;transition:transform .12s,filter .12s}
 .primary-btn{color:#fff;background:linear-gradient(180deg,#ffcf47,#f39a18);box-shadow:0 5px 0 #bf7011,inset 0 1px rgba(255,255,255,.65)}
-.secondary-btn{margin-top:9px;background:linear-gradient(180deg,#fff,#e7f7ff);border:2px solid #fff;box-shadow:0 3px 0 #9acfe9;color:#2878a7}
+.secondary-btn{margin-top:9px;background:linear-gradient(180deg,#fff,#e7f7ff);border:2px solid #fff;box-shadow:0 3px 0 #9acfe9;color:#2878a7}.secondary-btn[hidden]{display:none!important}.home-actions{display:flex;gap:9px}.home-actions .secondary-btn{width:50%;padding-left:7px;padding-right:7px}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0 17px}.stat-tile{padding:12px 8px;border-radius:14px;background:rgba(100,194,235,.14);border:1px solid rgba(78,157,206,.18)}.stat-tile small{display:block;color:#5d8eb0;font-size:8px;letter-spacing:1px;font-weight:900}.stat-tile b{display:block;margin-top:6px;font-size:21px;color:#ed9b18;font-variant-numeric:tabular-nums}.evolution-fruit.is-current{background:#ffe6a4;border-radius:12px;outline:2px solid #ffbe35;filter:drop-shadow(0 2px 3px rgba(190,120,20,.25));transform:translateY(-2px) scale(1.08)}
 .dialog-note{display:block;margin-top:14px;color:#79a2bd;font-size:9px;font-weight:900;letter-spacing:1.1px}
 .result-row{display:flex;gap:9px;margin:14px 0 17px}.result-box{flex:1;padding:10px 7px;background:rgba(100,194,235,.14);border:1px solid rgba(78,157,206,.18);border-radius:13px}.result-box small{display:block;color:#5d8eb0;font-size:8px;letter-spacing:1.3px;font-weight:900}.result-box b{display:block;margin-top:5px;font-size:22px;color:#ed9b18;font-variant-numeric:tabular-nums}
 .how-list{margin:13px 0 17px;padding:0;list-style:none;text-align:left;color:#477b9e;font-size:11px;line-height:1.5}.how-list li{display:flex;gap:9px;margin:9px 0;align-items:flex-start}.how-list i{font-style:normal;flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:#dff5ff;display:grid;place-items:center;color:#1688ca;font-weight:1000}
@@ -102,17 +102,17 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   <section class="evolution-panel" aria-label="Fruit evolution from smallest to largest">
     <div class="evolution-title">FRUIT EVOLUTION · SMALL TO BIG</div>
     <div class="evolution-track" aria-label="Cherry, strawberry, grapes, orange, apple, pear, peach, pineapple, melon, mango, watermelon">
-      <span class="evolution-fruit" title="Cherry">🍒</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Strawberry">🍓</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Grapes">🍇</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Orange">🍊</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Apple">🍎</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Pear">🍐</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Peach">🍑</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Pineapple">🍍</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Melon">🍈</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Mango">🥭</span><span class="evolution-arrow">›</span>
-      <span class="evolution-fruit" title="Watermelon">🍉</span>
+      <span class="evolution-fruit" data-level="0" title="Cherry">🍒</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="1" title="Strawberry">🍓</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="2" title="Grapes">🍇</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="3" title="Orange">🍊</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="4" title="Apple">🍎</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="5" title="Pear">🍐</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="6" title="Peach">🍑</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="7" title="Pineapple">🍍</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="8" title="Melon">🍈</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="9" title="Mango">🥭</span><span class="evolution-arrow">›</span>
+      <span class="evolution-fruit" data-level="10" title="Watermelon">🍉</span>
     </div>
   </section>
 
@@ -121,8 +121,12 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
         <div class="dialog-fruits">🍒 🍓 🍊</div>
         <h1>FRUIT MERGE 2</h1>
         <p class="subtitle">Drop juicy fruits, match the same ones and build the biggest fruit. How high can you score?</p>
-        <button class="primary-btn" id="playBtn">▶ &nbsp; PLAY NOW</button>
-        <button class="secondary-btn" id="howBtn">HOW TO PLAY</button>
+        <button class="primary-btn" id="playBtn">▶ &nbsp; NEW GAME</button>
+        <button class="secondary-btn" id="continueBtn" hidden>↪ &nbsp; CONTINUE SAVED GAME</button>
+        <div class="home-actions">
+          <button class="secondary-btn" id="howBtn">HOW TO PLAY</button>
+          <button class="secondary-btn" id="statsBtn">🏆 STATS</button>
+        </div>
         <span class="dialog-note">✦ &nbsp; FREE TO PLAY · NO INTERNET NEEDED &nbsp; ✦</span>
       </div>
     </div>
@@ -149,6 +153,23 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
         </div>
         <button class="primary-btn" id="againBtn">↻ &nbsp; PLAY AGAIN</button>
         <button class="secondary-btn" id="overHomeBtn">⌂ &nbsp; HOME</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="statsOverlay">
+      <div class="dialog">
+        <div class="dialog-fruits">🏆 🍉 ⭐</div>
+        <h1>YOUR STATS</h1>
+        <p class="subtitle">Your personal fruit-mixing record on this device.</p>
+        <div class="stat-grid">
+          <div class="stat-tile"><small>GAMES PLAYED</small><b id="statGames">0</b></div>
+          <div class="stat-tile"><small>BEST SCORE</small><b id="statBest">0</b></div>
+          <div class="stat-tile"><small>FRUITS MERGED</small><b id="statMerges">0</b></div>
+          <div class="stat-tile"><small>TOP FRUIT</small><b id="statTopFruit">Cherry</b></div>
+        </div>
+        <button class="secondary-btn" id="soundSettingBtn">🔊 SOUND: ON</button>
+        <button class="secondary-btn" id="vibrationBtn">📳 VIBRATION: ON</button>
+        <button class="primary-btn" id="statsBackBtn">BACK TO MENU</button>
       </div>
     </div>
 
@@ -195,7 +216,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   const nextEl = $('nextFruit');
   const comboToast = $('comboToast');
   const overlays = {
-    home: $('homeOverlay'), pause: $('pauseOverlay'), over: $('overOverlay'), how: $('howOverlay')
+    home: $('homeOverlay'), pause: $('pauseOverlay'), over: $('overOverlay'), how: $('howOverlay'), stats: $('statsOverlay')
   };
 
   const FRUITS = [
@@ -255,6 +276,11 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   let currentTime = 0;
   let lastDropAt = -10;
   let lastFrameStats = { steps: 0, bodies: 0 };
+  const SAVE_KEY = 'fruitMerge2Save';
+  const STATS_KEY = 'fruitMerge2Stats';
+  let autosaveClock = 0;
+  let stats = readStats();
+  let vibrationOn = readPreference('fruitMerge2Vibration', true);
 
   function readBest() {
     try { return Math.max(0, Number(localStorage.getItem('fruitMerge2Best')) || 0); }
@@ -262,6 +288,94 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   }
   function saveBest() {
     try { localStorage.setItem('fruitMerge2Best', String(best)); } catch (_) { /* storage can be unavailable */ }
+  }
+  function readPreference(key, fallback) {
+    try { const value = localStorage.getItem(key); return value === null ? fallback : value === 'true'; }
+    catch (_) { return fallback; }
+  }
+  function readStats() {
+    const empty = { gamesPlayed: 0, gamesCompleted: 0, totalMerges: 0, topLevel: 0, bestCombo: 0 };
+    try {
+      const value = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
+      if (!value || typeof value !== 'object') return empty;
+      return {
+        gamesPlayed: Math.max(0, Number(value.gamesPlayed) || 0),
+        gamesCompleted: Math.max(0, Number(value.gamesCompleted) || 0),
+        totalMerges: Math.max(0, Number(value.totalMerges) || 0),
+        topLevel: clamp(Math.floor(Number(value.topLevel) || 0), 0, FRUITS.length - 1),
+        bestCombo: Math.max(0, Number(value.bestCombo) || 0)
+      };
+    } catch (_) { return empty; }
+  }
+  function saveStats() {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) { /* storage can be unavailable */ }
+  }
+  function updateStatsScreen() {
+    $('statGames').textContent = formatNumber(stats.gamesPlayed);
+    $('statBest').textContent = formatNumber(best);
+    $('statMerges').textContent = formatNumber(stats.totalMerges);
+    $('statTopFruit').textContent = FRUITS[stats.topLevel].name;
+  }
+  function updatePreferenceButtons() {
+    $('soundSettingBtn').textContent = `${soundOn ? '🔊' : '🔇'} SOUND: ${soundOn ? 'ON' : 'OFF'}`;
+    $('vibrationBtn').textContent = `${vibrationOn ? '📳' : '🔕'} VIBRATION: ${vibrationOn ? 'ON' : 'OFF'}`;
+    $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    $('soundBtn').setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
+  }
+  function readSavedRun() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!saved || saved.version !== 1 || !Array.isArray(saved.bodies) || saved.bodies.length > CONFIG.maxBodies) return null;
+      return saved;
+    } catch (_) { return null; }
+  }
+  function updateContinueButton() {
+    const button = $('continueBtn');
+    if (button) button.hidden = !readSavedRun();
+  }
+  function clearSavedRun() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) { /* storage can be unavailable */ }
+    updateContinueButton();
+  }
+  function saveRun() {
+    if (state !== 'playing' && state !== 'paused') return;
+    const snapshot = {
+      version: 1, score, best, bombs, swaps, currentLevel, nextLevel,
+      elapsed, dangerTime, combo, lastMergeAt, idCounter,
+      bodies: bodies.map(body => ({ id: body.id, x: body.x, y: body.y, vx: body.vx, vy: body.vy, level: body.level, age: body.age }))
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot)); } catch (_) { /* storage can be unavailable */ }
+    updateContinueButton();
+  }
+  function continueGame() {
+    const saved = readSavedRun();
+    if (!saved) { clearSavedRun(); return; }
+    const validNumber = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
+    score = Math.max(0, validNumber(saved.score));
+    best = Math.max(readBest(), validNumber(saved.best));
+    bombs = clamp(Math.floor(validNumber(saved.bombs)), 0, 9);
+    swaps = clamp(Math.floor(validNumber(saved.swaps)), 0, 9);
+    currentLevel = clamp(Math.floor(validNumber(saved.currentLevel)), 0, FRUITS.length - 1);
+    nextLevel = clamp(Math.floor(validNumber(saved.nextLevel)), 0, FRUITS.length - 1);
+    elapsed = Math.max(0, validNumber(saved.elapsed));
+    dangerTime = clamp(validNumber(saved.dangerTime), 0, CONFIG.dangerGrace);
+    combo = Math.max(0, Math.floor(validNumber(saved.combo)));
+    lastMergeAt = validNumber(saved.lastMergeAt, -10);
+    bodies = saved.bodies.map((item, index) => {
+      const level = clamp(Math.floor(validNumber(item.level)), 0, FRUITS.length - 1);
+      const radius = fruitRadius(level);
+      return {
+        id: Math.max(1, Math.floor(validNumber(item.id, index + 1))),
+        x: clamp(validNumber(item.x, width / 2), radius + 7, width - radius - 7),
+        y: clamp(validNumber(item.y, height / 2), radius + 5, height - radius - 8),
+        vx: clamp(validNumber(item.vx), -900, 900), vy: clamp(validNumber(item.vy), -900, 900),
+        level, radius, mass: radius * radius, age: Math.max(0, validNumber(item.age))
+      };
+    });
+    idCounter = Math.max(Math.floor(validNumber(saved.idCounter, 1)), ...bodies.map(body => body.id + 1), 1);
+    particles = []; pointerDown = false; bombMode = false; dropCooldown = 0.15; autosaveClock = 0;
+    state = 'playing'; hideOverlays(); updateHud(); updateStatsScreen(); lastFrame = 0;
+    tone(480, .07, 'sine', .015, 620);
   }
   function formatNumber(n) { return Math.floor(n).toLocaleString('en-US'); }
   function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
@@ -278,6 +392,9 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     $('bombBtn').disabled = bombs <= 0 || state !== 'playing';
     $('swapBtn').disabled = swaps <= 0 || state !== 'playing';
     $('bombBtn').classList.toggle('active', bombMode);
+    document.querySelectorAll('.evolution-fruit[data-level]').forEach(node => {
+      node.classList.toggle('is-current', Number(node.dataset.level) === currentLevel);
+    });
   }
 
   function showOverlay(name) {
@@ -344,14 +461,18 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     updateHud();
   }
   function startGame() {
-    resetGame(); state = 'playing'; hideOverlays(); updateHud(); tone(480, 0.07, 'sine', 0.018, 620);
+    clearSavedRun();
+    resetGame(); state = 'playing';
+    stats.gamesPlayed++; saveStats(); updateStatsScreen();
+    hideOverlays(); updateHud(); saveRun(); tone(480, 0.07, 'sine', 0.018, 620);
   }
   function goHome() {
-    state = 'home'; bombMode = false; pointerDown = false; showOverlay('home'); updateHud();
+    if (state === 'playing' || state === 'paused') saveRun();
+    state = 'home'; bombMode = false; pointerDown = false; showOverlay('home'); updateHud(); updateContinueButton();
   }
   function pauseGame() {
     if (state !== 'playing') return;
-    state = 'paused'; pointerDown = false; bombMode = false; showOverlay('pause'); updateHud();
+    state = 'paused'; pointerDown = false; bombMode = false; showOverlay('pause'); updateHud(); saveRun();
   }
   function resumeGame() {
     if (state !== 'paused') return;
@@ -361,11 +482,12 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     if (state !== 'playing') return;
     state = 'over'; bombMode = false; pointerDown = false;
     if (score > best) { best = score; saveBest(); }
+    stats.gamesCompleted++; saveStats(); clearSavedRun(); updateStatsScreen();
     $('finalScore').textContent = formatNumber(score);
     $('finalBest').textContent = formatNumber(best);
     updateHud(); showOverlay('over');
     tone(260, 0.35, 'triangle', 0.035, 80);
-    if (navigator.vibrate) { try { navigator.vibrate([35, 45, 90]); } catch (_) {} }
+    if (vibrationOn && navigator.vibrate) { try { navigator.vibrate([35, 45, 90]); } catch (_) {} }
   }
 
   function resizeCanvas() {
@@ -403,15 +525,15 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     bodies.push(newBody(x, y, currentLevel, 0, 75));
     createFreshFruit(); dropCooldown = 0.34; lastDropAt = elapsed;
     playDropSound();
-    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
-    updateHud();
+    if (vibrationOn && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+    updateHud(); saveRun();
     return true;
   }
 
   function swapFruit() {
     if (state !== 'playing' || swaps <= 0 || dropCooldown > 0) return;
     const old = currentLevel; currentLevel = nextLevel; nextLevel = old;
-    swaps--; bombMode = false; tone(520, 0.09, 'sine', 0.025, 780); updateHud();
+    swaps--; bombMode = false; tone(520, 0.09, 'sine', 0.025, 780); updateHud(); saveRun();
   }
 
   function makeParticles(x, y, level, amount = 12) {
@@ -500,6 +622,8 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       const base = FRUITS[newLevel].points;
       score += base + Math.max(0, combo - 1) * 5;
       mergedCount++;
+      stats.topLevel = Math.max(stats.topLevel, newLevel);
+      stats.bestCombo = Math.max(stats.bestCombo, combo);
       playMergeSound(newLevel);
       if (combo >= 2) showCombo(`${combo}× COMBO!`);
       else if (newLevel >= 6) showCombo(`${FRUITS[newLevel].name.toUpperCase()}!`);
@@ -508,11 +632,12 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       bodies = bodies.filter(body => !consumed.has(body.id));
       bodies.push(...newBodies);
       if (score > best) { best = score; saveBest(); }
-      updateHud();
+      stats.totalMerges += mergedCount; saveStats(); updateStatsScreen();
+      updateHud(); saveRun();
     }
     if (mergedCount > 0) {
       // Merging the two top-tier fruits creates a celebratory top-tier burst.
-      if (navigator.vibrate) { try { navigator.vibrate(mergedCount > 1 ? [12, 25, 18] : 12); } catch (_) {} }
+      if (vibrationOn && navigator.vibrate) { try { navigator.vibrate(mergedCount > 1 ? [12, 25, 18] : 12); } catch (_) {} }
     }
   }
 
@@ -539,7 +664,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     const removedSet = new Set(removed);
     for (const body of bodies) if (removedSet.has(body.id)) makeParticles(body.x, body.y, body.level, 5);
     bodies = bodies.filter(body => !removedSet.has(body.id));
-    bombs--; bombMode = false; playBombSound(); showCombo('BOOM!'); updateHud();
+    bombs--; bombMode = false; playBombSound(); showCombo('BOOM!'); updateHud(); saveRun();
     return true;
   }
 
@@ -562,6 +687,8 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       if (p.life <= 0) particles.splice(i, 1);
     }
     dropCooldown = Math.max(0, dropCooldown - dt);
+    autosaveClock += dt;
+    if (autosaveClock >= 2) { autosaveClock = 0; saveRun(); }
 
     const dangerLine = 132;
     let threatening = false;
@@ -784,6 +911,9 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   canvas.addEventListener('contextmenu', event => event.preventDefault());
 
   $('playBtn').addEventListener('click', startGame);
+  $('continueBtn').addEventListener('click', continueGame);
+  $('statsBtn').addEventListener('click', () => { updateStatsScreen(); showOverlay('stats'); });
+  $('statsBackBtn').addEventListener('click', () => { showOverlay('home'); updateContinueButton(); });
   $('howBtn').addEventListener('click', () => showOverlay('how'));
   $('howPlayBtn').addEventListener('click', startGame);
   $('howBackBtn').addEventListener('click', () => showOverlay('home'));
@@ -799,10 +929,18 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     if (bombMode) showCombo('TAP A FRUIT');
   });
   $('swapBtn').addEventListener('click', swapFruit);
-  $('soundBtn').addEventListener('click', () => {
-    soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
-    $('soundBtn').setAttribute('aria-label', soundOn ? 'Turn sound off' : 'Turn sound on');
+  function setSoundEnabled(enabled) {
+    soundOn = !!enabled;
+    try { localStorage.setItem('fruitMerge2Sound', String(soundOn)); } catch (_) {}
+    updatePreferenceButtons();
     if (soundOn) tone(520, .09, 'sine', .025, 720);
+  }
+  $('soundBtn').addEventListener('click', () => setSoundEnabled(!soundOn));
+  $('soundSettingBtn').addEventListener('click', () => setSoundEnabled(!soundOn));
+  $('vibrationBtn').addEventListener('click', () => {
+    vibrationOn = !vibrationOn;
+    try { localStorage.setItem('fruitMerge2Vibration', String(vibrationOn)); } catch (_) {}
+    updatePreferenceButtons();
   });
   $('fullBtn').addEventListener('click', async () => {
     const target = $('app');
@@ -823,6 +961,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') pauseGame();
   });
+  window.addEventListener('beforeunload', () => { if (state === 'playing' || state === 'paused') saveRun(); });
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(resizeCanvas, 80);
@@ -830,7 +969,11 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   window.addEventListener('orientationchange', () => window.setTimeout(resizeCanvas, 160), { passive: true });
 
   // Initial display and animation loop.
+  soundOn = readPreference('fruitMerge2Sound', true);
+  updatePreferenceButtons();
   bestEl.textContent = formatNumber(best);
+  updateStatsScreen();
+  updateContinueButton();
   resetGame();
   resizeCanvas();
   updateHud();
@@ -839,7 +982,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   // A tiny read-only hook supports automated smoke tests; it exposes no game controls.
   Object.defineProperty(window, '__FRUIT_MERGE_2_STATUS__', {
     configurable: false, enumerable: false,
-    get: () => ({ state, score, best, fruits: bodies.length, width, height, hud: scoreEl.textContent })
+    get: () => ({ state, score, best, fruits: bodies.length, width, height, hud: scoreEl.textContent, bombs, swaps, currentLevel, nextLevel, combo, stats: { ...stats } })
   });
 })();
 </script>
