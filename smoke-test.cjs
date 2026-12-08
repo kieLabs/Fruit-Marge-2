@@ -1,0 +1,13 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const html = fs.readFileSync(path.join(__dirname, '../public/fruit-merge.html'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '../app/page.jsx'), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+assert(html.includes('Fruit Merge') || html.includes('FRUIT MERGE'), 'game title missing');
+assert(html.includes('function updatePhysics') || html.includes('updatePhysics'), 'physics update loop missing');
+assert(html.includes('function resolveCollisions') || html.includes('resolveCollisions'), 'collision solver missing');
+assert(html.includes('localStorage'), 'local save support missing');
+assert(page.includes('fruit-merge.html'), 'Next.js page must load game engine');
+assert(pkg.dependencies.next.startsWith('14.'), 'expected Next.js 14');
+console.log('PASS: game source, physics loop, collision solver, local save and Next.js wrapper');
