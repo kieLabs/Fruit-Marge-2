@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#09141a">
-<meta name="description" content="Fruit Merge 2 — a kawaii fruit merge puzzle with rolling physics, 5 offline modes, power-ups and local saves.">
+<meta name="description" content="Fruit Merge 2 — a kawaii fruit merge puzzle with rolling sphere physics, 5 offline modes, power-ups and local saves.">
 <title>Fruit Merge 2 — GAMERKie</title>
 <style> 
 :root{
@@ -248,16 +248,10 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   ];
 
   const CONFIG = {
-    gravity: 1500,
-    restitution: 0.22,
-    airDrag: 0.997,
-    wallBounce: 0.16,
-    collisionPasses: 4,
-    maxBodies: 62,
-    maxParticles: 100,
-    fixedStep: 1 / 60,
-    maxFrame: 0.05,
-    dangerGrace: 2.5
+    gravity: 1480, restitution: 0.14, airDrag: 0.9992, wallBounce: 0.12,
+    contactFriction: 0.82, angularAirDrag: 0.035, maxAngularSpeed: 18,
+    collisionPasses: 8, maxBodies: 62, maxParticles: 100,
+    fixedStep: 1 / 120, maxSubSteps: 10, maxFrame: 0.075, dangerGrace: 2.5
   };
 
   let width = 360;
@@ -369,7 +363,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       version: 2, score, best, bombs, swaps, currentLevel, nextLevel, afterNextLevel,
       gameMode, dropCount, modeTimer, undoUsed, undoSnapshot, reviveUsed, completedThisRun,
       dailyKey, dailyCursor, elapsed, dangerTime, combo, lastMergeAt, idCounter,
-      bodies: bodies.map(body => ({ id: body.id, x: body.x, y: body.y, vx: body.vx, vy: body.vy, level: body.level, age: body.age, angle: body.angle || 0, angularVelocity: body.angularVelocity || 0, squashX: body.squashX || 1, squashY: body.squashY || 1 }))
+      bodies: bodies.map(body => ({ id: body.id, x: body.x, y: body.y, vx: body.vx, vy: body.vy, level: body.level, age: body.age, angle: body.angle || 0, angularVelocity: body.angularVelocity || 0 }))
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot)); } catch (_) { /* storage can be unavailable */ }
     updateContinueButton();
@@ -407,9 +401,8 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
         x: clamp(validNumber(item.x, width / 2), radius + 7, width - radius - 7),
         y: clamp(validNumber(item.y, height / 2), radius + 5, height - radius - 8),
         vx: clamp(validNumber(item.vx), -900, 900), vy: clamp(validNumber(item.vy), -900, 900),
-        level, radius, mass: radius * radius, age: Math.max(0, validNumber(item.age)),
-        angle: validNumber(item.angle), angularVelocity: clamp(validNumber(item.angularVelocity), -12, 12),
-        squashX: clamp(validNumber(item.squashX, 1), .82, 1.2), squashY: clamp(validNumber(item.squashY, 1), .82, 1.2)
+        level, radius, mass: Math.max(1, radius * radius), age: Math.max(0, validNumber(item.age)),
+        angle: validNumber(item.angle), prevAngle: validNumber(item.angle), prevX: validNumber(item.x), prevY: validNumber(item.y), angularVelocity: clamp(validNumber(item.angularVelocity), -CONFIG.maxAngularSpeed, CONFIG.maxAngularSpeed)
       };
     });
     idCounter = Math.max(Math.floor(validNumber(saved.idCounter, 1)), ...bodies.map(body => body.id + 1), 1);
@@ -505,10 +498,14 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   }
 
   function newBody(x, y, level, vx = 0, vy = 0) {
-    const radius = fruitRadius(level);
-    return { id: idCounter++, x, y, vx, vy, radius, level, mass: radius * radius, age: 0,
-      angle: (randomUnit() - .5) * .12, angularVelocity: (randomUnit() - .5) * .7, squashX: 1, squashY: 1, sleeping: false };
+    const radius = fruitRadius(level), mass = Math.max(1, radius * radius);
+    const angle = (randomUnit() - .5) * .22;
+    return { id:idCounter++, x,y,prevX:x,prevY:y,vx,vy,radius,level,mass,age:0,
+      angle,prevAngle:angle,
+      // The fruit's surface markings visibly rotate; contact friction controls rolling.
+      angularVelocity:(randomUnit()<.5?-1:1)*(0.9+randomUnit()*1.1), sleeping:false };
   }
+  function bodyInertia(body) { return Math.max(1, 0.5 * body.mass * body.radius * body.radius); }
   function buildDailyDeck(key) {
     dailyKey = String(key || new Date().toISOString().slice(0,10).replace(/-/g,''));
     let seed = Number(dailyKey) >>> 0;
@@ -657,63 +654,42 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   }
 
   function resolveCollisions(dt) {
-    const mergePairs = [];
-    const seenMerge = new Set();
-    for (let pass = 0; pass < CONFIG.collisionPasses; pass++) {
-      for (let i = 0; i < bodies.length; i++) {
-        const a = bodies[i];
-        for (let j = i + 1; j < bodies.length; j++) {
-          const b = bodies[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const minDistance = a.radius + b.radius;
-          const distanceSquared = dx * dx + dy * dy;
-          if (distanceSquared >= minDistance * minDistance) continue;
-          let distance = Math.sqrt(distanceSquared);
-          let nx, ny;
-          if (distance < 0.001) { const angle = (a.id * 0.71 + b.id) % (Math.PI * 2); nx = Math.cos(angle); ny = Math.sin(angle); distance = 0.001; }
-          else { nx = dx / distance; ny = dy / distance; }
-          const overlap = minDistance - distance;
-          const totalMass = a.mass + b.mass;
-          const correction = Math.max(0, overlap - 0.05) * 0.82;
-          a.x -= nx * correction * (b.mass / totalMass);
-          a.y -= ny * correction * (b.mass / totalMass);
-          b.x += nx * correction * (a.mass / totalMass);
-          b.y += ny * correction * (a.mass / totalMass);
-
-          const relativeVelocity = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          let normalImpulse = 0;
-          if (relativeVelocity < 0) {
-            normalImpulse = -(1 + CONFIG.restitution) * relativeVelocity / (1 / a.mass + 1 / b.mass);
-            const ix = normalImpulse * nx, iy = normalImpulse * ny;
-            a.vx -= ix / a.mass; a.vy -= iy / a.mass;
-            b.vx += ix / b.mass; b.vy += iy / b.mass;
-          }
-          // Tangential friction transfers a little energy into rotation, so fruit roll instead of sliding like rigid tiles.
-          const tx = -ny, ty = nx;
-          const tangentVelocity = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty - (a.angularVelocity * a.radius + b.angularVelocity * b.radius);
-          const inertiaA = Math.max(1, .5 * a.mass * a.radius * a.radius);
-          const inertiaB = Math.max(1, .5 * b.mass * b.radius * b.radius);
-          const tangentDenom = 1 / a.mass + 1 / b.mass + a.radius * a.radius / inertiaA + b.radius * b.radius / inertiaB;
-          const maxFriction = Math.max(2, normalImpulse * .28);
-          const tangentImpulse = clamp(-tangentVelocity / tangentDenom, -maxFriction, maxFriction);
-          a.vx -= tx * tangentImpulse / a.mass; a.vy -= ty * tangentImpulse / a.mass;
-          b.vx += tx * tangentImpulse / b.mass; b.vy += ty * tangentImpulse / b.mass;
-          a.angularVelocity = clamp(a.angularVelocity - tangentImpulse * a.radius / inertiaA, -9, 9);
-          b.angularVelocity = clamp(b.angularVelocity + tangentImpulse * b.radius / inertiaB, -9, 9);
-          if (Math.abs(relativeVelocity) > 55) {
-            const squash = Math.min(.16, Math.abs(relativeVelocity) * .00028);
-            a.squashX = Math.max(a.squashX || 1, 1 + squash); a.squashY = Math.min(a.squashY || 1, 1 - squash);
-            b.squashX = Math.max(b.squashX || 1, 1 + squash); b.squashY = Math.min(b.squashY || 1, 1 - squash);
-          }
-
-          if (a.level === b.level && distance < minDistance * 1.015) {
-            const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
-            if (!seenMerge.has(key)) { seenMerge.add(key); mergePairs.push([a.id, b.id]); }
-          }
-        }
-      }
+    const mergePairs=[], seenMerge=new Set();
+    for(let pass=0;pass<CONFIG.collisionPasses;pass++) for(let i=0;i<bodies.length;i++) for(let j=i+1;j<bodies.length;j++) {
+      const a=bodies[i], b=bodies[j], dx=b.x-a.x, dy=b.y-a.y, min=a.radius+b.radius;
+      const d2=dx*dx+dy*dy; if(d2>=min*min) continue;
+      let d=Math.sqrt(d2), nx,ny;
+      if(d<.0001){const angle=((a.id*.754877666)+(b.id*.569840291))*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle);d=.0001;}
+      else {nx=dx/d;ny=dy/d;}
+      const overlap=min-d, invA=1/a.mass, invB=1/b.mass, invSum=invA+invB;
+      const correction=Math.max(overlap-.08,0)*.82/invSum;
+      a.x-=nx*correction*invA;a.y-=ny*correction*invA;b.x+=nx*correction*invB;b.y+=ny*correction*invB;
+      const rvx=b.vx-a.vx,rvy=b.vy-a.vy,nv=rvx*nx+rvy*ny;let normalImpulse=0;
+      if(nv<0){const e=Math.abs(nv)<42?0:CONFIG.restitution;normalImpulse=-(1+e)*nv/invSum;const ix=normalImpulse*nx,iy=normalImpulse*ny;a.vx-=ix*invA;a.vy-=iy*invA;b.vx+=ix*invB;b.vy+=iy*invB;}
+      // Friction acts at the contact tangent and transfers sliding energy into spin.
+      const tx=-ny,ty=nx,ia=bodyInertia(a),ib=bodyInertia(b);
+      const tv=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty-a.angularVelocity*a.radius-b.angularVelocity*b.radius;
+      const td=invSum+a.radius*a.radius/ia+b.radius*b.radius/ib;
+      const contactSupport=Math.max(normalImpulse,Math.min(a.mass,b.mass)*CONFIG.gravity*dt*Math.abs(ny)*.72);
+      if(contactSupport>0&&td>0){let jt=-tv/td;jt=clamp(jt,-CONFIG.contactFriction*contactSupport,CONFIG.contactFriction*contactSupport);
+        const jx=jt*tx,jy=jt*ty;a.vx-=jx*invA;a.vy-=jy*invA;b.vx+=jx*invB;b.vy+=jy*invB;
+        a.angularVelocity-=jt*a.radius/ia;b.angularVelocity-=jt*b.radius/ib;}
+      if(a.level===b.level&&overlap>.12){const key=a.id<b.id?`${a.id}:${b.id}`:`${b.id}:${a.id}`;if(!seenMerge.has(key)){seenMerge.add(key);mergePairs.push([a.id,b.id]);}}
     }
-    if (mergePairs.length) performMerges(mergePairs);
+    for(const body of bodies) body.angularVelocity=clamp(body.angularVelocity,-CONFIG.maxAngularSpeed,CONFIG.maxAngularSpeed);
+    if(mergePairs.length) performMerges(mergePairs);
+  }
+  function solveWallFriction(body,side,normalImpulse){
+    if(normalImpulse<=0)return;const inertia=bodyInertia(body),invMass=1/body.mass,sign=side==='left'?-1:1;
+    const slip=body.vy+sign*body.angularVelocity*body.radius,den=invMass+body.radius*body.radius/inertia;
+    let jt=-slip/den;jt=clamp(jt,-CONFIG.contactFriction*normalImpulse,CONFIG.contactFriction*normalImpulse);
+    body.vy+=jt*invMass;body.angularVelocity+=sign*jt*body.radius/inertia;
+  }
+  function solveFloorFriction(body,normalImpulse){
+    if(normalImpulse<=0)return;const inertia=bodyInertia(body),invMass=1/body.mass;
+    const slip=body.vx-body.angularVelocity*body.radius,den=invMass+body.radius*body.radius/inertia;
+    let jt=-slip/den;jt=clamp(jt,-CONFIG.contactFriction*normalImpulse,CONFIG.contactFriction*normalImpulse);
+    body.vx+=jt*invMass;body.angularVelocity-=jt*body.radius/inertia;
   }
 
   function performMerges(pairs) {
@@ -735,9 +711,11 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       const y = (a.y * a.mass + b.y * b.mass) / totalMass;
       if (!isWatermelonPair) {
         const newBodyItem = newBody(x, y, newLevel,
-          (a.vx + b.vx) * 0.23,
-          Math.min(90, (a.vy + b.vy) * 0.16 - 32));
-        newBodies.push(newBodyItem);
+          (a.vx * a.mass + b.vx * b.mass) / totalMass * 0.23,
+          Math.min(90, (a.vy * a.mass + b.vy * b.mass) / totalMass * 0.16 - 32));
+        newBodyItem.angularVelocity = clamp((bodyInertia(a)*a.angularVelocity + bodyInertia(b)*b.angularVelocity) / bodyInertia(newBodyItem), -CONFIG.maxAngularSpeed, CONFIG.maxAngularSpeed);
+        newBodyItem.angle = (a.angle+b.angle)*.5; newBodyItem.prevAngle=newBodyItem.angle;
+        newBodyItem.prevX=x; newBodyItem.prevY=y; newBodies.push(newBodyItem);
       }
       makeParticles(x, y, newLevel, isWatermelonPair ? 42 : 10 + newLevel);
       const now = elapsed;
@@ -794,35 +772,19 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   }
 
   function updatePhysics(dt) {
-    if (gameMode === 'time') {
-      modeTimer = Math.max(0, modeTimer - dt);
-      modeHudClock += dt;
-      if (modeHudClock >= .25) { modeHudClock = 0; updateHud(); }
-      if (modeTimer <= 0) { endGame(); return; }
-    }
-    for (const body of bodies) {
-      body.age += dt;
-      body.angle = (body.angle || 0) + (body.angularVelocity || 0) * dt;
-      body.angularVelocity = (body.angularVelocity || 0) * Math.exp(-1.05 * dt);
-      body.squashX = 1 + ((body.squashX || 1) - 1) * Math.exp(-16 * dt);
-      body.squashY = 1 + ((body.squashY || 1) - 1) * Math.exp(-16 * dt);
-      body.vy += CONFIG.gravity * dt;
-      body.vx *= Math.pow(CONFIG.airDrag, dt * 60);
-      body.vy *= Math.pow(CONFIG.airDrag, dt * 60);
-      body.x += body.vx * dt;
-      body.y += body.vy * dt;
-      const left = body.radius + 7, right = width - body.radius - 7, floor = height - body.radius - 8;
-      if (body.x < left) { body.x = left; if (body.vx < 0) body.vx = -body.vx * CONFIG.wallBounce; body.vy *= 0.995; }
-      if (body.x > right) { body.x = right; if (body.vx > 0) body.vx = -body.vx * CONFIG.wallBounce; body.vy *= 0.995; }
-      if (body.y > floor) {
-        body.y = floor;
-        if (body.vy > 0) {
-          const impact = body.vy; body.vy = -body.vy * CONFIG.restitution;
-          if (impact > 65) { const squash = Math.min(.18, impact * .00032); body.squashX = 1 + squash; body.squashY = 1 - squash; }
-        }
-        body.angularVelocity += clamp(body.vx / Math.max(100, body.radius * 22), -.12, .12);
-        body.vx *= 0.985; if (Math.abs(body.vy) < 18) body.vy = 0;
-      }
+    if(gameMode==='time'){modeTimer=Math.max(0,modeTimer-dt);modeHudClock+=dt;if(modeHudClock>=.25){modeHudClock=0;updateHud();}if(modeTimer<=0){endGame();return;}}
+    for(const body of bodies){
+      body.age+=dt;body.prevX=body.x;body.prevY=body.y;body.prevAngle=body.angle;
+      body.angle+=body.angularVelocity*dt;body.angularVelocity*=Math.exp(-CONFIG.angularAirDrag*dt);
+      body.vy+=CONFIG.gravity*dt;body.vx*=Math.pow(CONFIG.airDrag,dt*60);body.vy*=Math.pow(CONFIG.airDrag,dt*60);
+      body.x+=body.vx*dt;body.y+=body.vy*dt;
+      const left=body.radius+7,right=width-body.radius-7,floor=height-body.radius-8;
+      if(body.x<left){body.x=left;if(body.vx<0){const impact=-body.vx;body.vx=impact*CONFIG.wallBounce;solveWallFriction(body,'left',body.mass*impact*(1+CONFIG.wallBounce));}}
+      else if(body.x>right){body.x=right;if(body.vx>0){const impact=body.vx;body.vx=-impact*CONFIG.wallBounce;solveWallFriction(body,'right',body.mass*impact*(1+CONFIG.wallBounce));}}
+      if(body.y>floor){body.y=floor;const impact=Math.max(0,body.vy);let normalImpulse=0;
+        if(impact>0){const bounce=impact>42?CONFIG.restitution:0;normalImpulse=body.mass*impact*(1+bounce);body.vy=-impact*bounce;}
+        normalImpulse=Math.max(normalImpulse,body.mass*CONFIG.gravity*dt);solveFloorFriction(body,normalImpulse);if(Math.abs(body.vy)<12)body.vy=0;}
+      body.angularVelocity=clamp(body.angularVelocity,-CONFIG.maxAngularSpeed,CONFIG.maxAngularSpeed);
     }
     resolveCollisions(dt);
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -874,127 +836,30 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   }
 
   function drawFruit(body, targetContext = ctx) {
-    const paint = targetContext;
-    const { x, y, radius: r, level } = body;
-    const palettes = [
-      ['#ff8c91','#ef3f58','#a91c3a'], // cherry
-      ['#8ed5ff','#397acb','#1d3f8b'], // blueberry
-      ['#fff18a','#ffc629','#d98c11'], // lemon
-      ['#c5f66b','#65c638','#318b2c'], // green apple
-      ['#ff9aad','#f02f62','#a5113f'], // strawberry
-      ['#ffe07c','#ff9e18','#d96508'], // orange
-      ['#ffc0cb','#ff7c9a','#d83d75'], // peach
-      ['#ff86b9','#ed3b82','#a71855'], // dragon fruit
-      ['#bd7d4c','#754024','#452316'], // coconut
-      ['#ffe16b','#f4a928','#ba6d12'], // pineapple
-      ['#8ee66a','#24a64e','#08713c']  // watermelon
-    ];
-    const pal = palettes[level] || palettes[0];
-    const angle = Number.isFinite(body.angle) ? body.angle : 0;
-    paint.save();
-    paint.translate(x, y);
-    paint.rotate(angle);
-    paint.scale(body.squashX || 1, body.squashY || 1);
-    paint.shadowColor = 'rgba(35,55,102,.24)';
-    paint.shadowBlur = Math.max(3, r * .19);
-    paint.shadowOffsetY = Math.max(1.5, r * .11);
-
-    // Fruit-specific silhouettes, all drawn locally as original vector art.
-    paint.beginPath();
-    if (level === 2) { // lemon: tapered ends
-      paint.moveTo(-r * .98, 0);
-      paint.quadraticCurveTo(-r * .45, -r * .82, 0, -r * .72);
-      paint.quadraticCurveTo(r * .48, -r * .82, r * .98, 0);
-      paint.quadraticCurveTo(r * .46, r * .82, 0, r * .72);
-      paint.quadraticCurveTo(-r * .48, r * .82, -r * .98, 0);
-    } else if (level === 3 || level === 6) { // apple / peach lobes
-      const pinch = level === 3 ? .16 : .08;
-      paint.moveTo(0, -r * .8);
-      paint.bezierCurveTo(-r * .58, -r * 1.08, -r * 1.06, -r * .55, -r * .94, r * .12);
-      paint.bezierCurveTo(-r * .86, r * .84, -r * .24, r * .99, 0, r * (1-pinch));
-      paint.bezierCurveTo(r * .24, r * .99, r * .86, r * .84, r * .94, r * .12);
-      paint.bezierCurveTo(r * 1.06, -r * .55, r * .58, -r * 1.08, 0, -r * .8);
-    } else if (level === 4) { // strawberry
-      paint.moveTo(0, -r * .84);
-      paint.bezierCurveTo(r * .92, -r * .94, r * 1.05, -r * .18, 0, r);
-      paint.bezierCurveTo(-r * 1.05, -r * .18, -r * .92, -r * .94, 0, -r * .84);
-    } else if (level === 7) { // dragon fruit body
-      paint.ellipse(0, 0, r * .88, r * .9, -.12, 0, Math.PI * 2);
-    } else if (level === 8) { // coconut
-      paint.ellipse(0, 0, r * .82, r, -.18, 0, Math.PI * 2);
-    } else if (level === 9) { // pineapple
-      paint.ellipse(0, r * .08, r * .78, r * .9, 0, 0, Math.PI * 2);
-    } else if (level === 0) { // twin cherries as one physics body
-      paint.arc(-r * .28, r * .08, r * .66, 0, Math.PI * 2);
-      paint.arc(r * .34, r * .11, r * .65, 0, Math.PI * 2);
-    } else {
-      paint.arc(0, 0, r * .93, 0, Math.PI * 2);
-    }
-    const grad = paint.createRadialGradient(-r * .34, -r * .4, r * .04, 0, 0, r * 1.2);
-    grad.addColorStop(0, pal[0]); grad.addColorStop(.68, pal[1]); grad.addColorStop(1, pal[2]);
-    paint.fillStyle = grad; paint.fill();
-    paint.shadowColor = 'transparent'; paint.shadowBlur = 0; paint.shadowOffsetY = 0;
-    paint.lineWidth = Math.max(1.7, r * .065);
-    paint.strokeStyle = '#54314b'; paint.stroke();
-
-    // Tactile fruit details and recognisable silhouettes.
-    if (level === 1) { // blueberry crown
-      paint.fillStyle = '#234b9d'; paint.beginPath();
-      for (let i=0;i<7;i++){const a=-Math.PI/2+i*Math.PI*2/7;const rr=r*.2;paint.lineTo(Math.cos(a)*rr, -r*.78+Math.sin(a)*rr);}
-      paint.closePath(); paint.fill();
-      paint.beginPath(); paint.arc(0,-r*.77,r*.12,0,Math.PI*2); paint.fillStyle='#497acb'; paint.fill();
-    }
-    if (level === 4) { // strawberry seeds
-      paint.fillStyle = 'rgba(255,235,151,.92)';
-      for (const [sx,sy] of [[-.43,-.38],[0,-.48],[.42,-.34],[-.48,.02],[-.18,.08],[.2,.05],[.47,.12],[-.29,.42],[.12,.43]]) {
-        paint.save(); paint.translate(sx*r,sy*r); paint.rotate(-.2); paint.ellipse(0,0,Math.max(1,r*.035),Math.max(1.5,r*.065),0,0,Math.PI*2); paint.fill(); paint.restore();
-      }
-    }
-    if (level === 7) { // vivid green dragon-fruit scales around pink body
-      paint.fillStyle = '#55cb57'; paint.strokeStyle = '#238b43'; paint.lineWidth = Math.max(1,r*.035);
-      for (let i=0;i<8;i++) {
-        const a=-Math.PI/2+i*Math.PI/4; const sx=Math.cos(a)*r*.68, sy=Math.sin(a)*r*.68;
-        paint.save(); paint.translate(sx,sy); paint.rotate(a+.7); paint.beginPath();
-        paint.moveTo(-r*.11,-r*.06); paint.quadraticCurveTo(-r*.03,-r*.38,r*.19,-r*.34);
-        paint.quadraticCurveTo(r*.13,-r*.12,r*.09,r*.08); paint.closePath(); paint.fill(); paint.stroke(); paint.restore();
-      }
-    }
-    if (level === 8) { // coconut fibres and three dark eyes
-      paint.strokeStyle='rgba(255,211,154,.34)';paint.lineWidth=Math.max(1,r*.035);
-      for(let k=-2;k<=2;k++){paint.beginPath();paint.quadraticCurveTo(k*r*.22-r*.18,-r*.45,k*r*.2+r*.12,r*.5);paint.stroke();}
-      paint.fillStyle='#392115';for(const ex of [-.2,0,.2]){paint.beginPath();paint.arc(ex*r,r*.15,r*.045,0,Math.PI*2);paint.fill();}
-    }
-    if (level === 9) { // pineapple diamond texture and crown
-      paint.save(); paint.beginPath();paint.ellipse(0,r*.08,r*.75,r*.86,0,0,Math.PI*2);paint.clip();
-      paint.strokeStyle='rgba(172,99,17,.58)';paint.lineWidth=Math.max(1,r*.045);
-      for(let k=-4;k<=4;k++){paint.beginPath();paint.moveTo(-r,k*r*.25);paint.lineTo(r,k*r*.25+r*.5);paint.moveTo(k*r*.25,-r);paint.lineTo(k*r*.25+r*.5,r);paint.stroke();}
-      paint.restore();
-      paint.fillStyle='#3dbd50';paint.strokeStyle='#218344';paint.lineWidth=Math.max(1,r*.04);
-      for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.32;paint.beginPath();paint.ellipse(Math.cos(a)*r*.26,-r*.76+Math.sin(a)*r*.12,r*.14,r*.39,a,0,Math.PI*2);paint.fill();paint.stroke();}
-    }
-    if (level === 10) { // watermelon stripe pattern
-      paint.save();paint.beginPath();paint.arc(0,0,r*.86,0,Math.PI*2);paint.clip();
-      paint.strokeStyle='rgba(5,106,54,.5)';paint.lineWidth=Math.max(2,r*.105);
-      for(let i=-2;i<=2;i++){paint.beginPath();paint.moveTo(i*r*.43,-r);paint.quadraticCurveTo(i*r*.25,0,i*r*.43,r);paint.stroke();}
-      paint.restore();
-    }
-    if ([0,2,3,5,6,10].includes(level)) { // stem and/or leaf
-      paint.strokeStyle='#80501d';paint.lineWidth=Math.max(1.3,r*.06);paint.beginPath();paint.moveTo(0,-r*.72);paint.quadraticCurveTo(r*.02,-r*.92,r*.12,-r*1.02);paint.stroke();
-      paint.fillStyle='#42c84d';paint.strokeStyle='#167a37';paint.lineWidth=Math.max(1,r*.035);
-      paint.beginPath();paint.ellipse(r*.26,-r*.88,r*.24,r*.105,-.48,0,Math.PI*2);paint.fill();paint.stroke();
-    }
-    // Gloss, friendly kawaii face, cheeks and smile on every fruit.
+    const paint=targetContext,{x,y,radius:r,level}=body;
+    const palettes=[['#ff9b9e','#ef405b','#a91c3a'],['#a8d9ff','#397acb','#1d3f8b'],['#fff18a','#ffc629','#d98c11'],['#c5f66b','#65c638','#318b2c'],['#ff9aad','#f02f62','#a5113f'],['#ffe07c','#ff9e18','#d96508'],['#ffc0cb','#ff7c9a','#d83d75'],['#ff86b9','#ed3b82','#a71855'],['#bd7d4c','#754024','#452316'],['#ffe16b','#f4a928','#ba6d12'],['#8ee66a','#24a64e','#08713c']];
+    const pal=palettes[level]||palettes[0];paint.save();paint.translate(x,y);paint.rotate(Number.isFinite(body.angle)?body.angle:0);
+    // A circular sprite matches the circular collider: no squash, stretch or oval fruit bodies.
+    paint.shadowColor='rgba(35,55,102,.24)';paint.shadowBlur=Math.max(3,r*.19);paint.shadowOffsetY=Math.max(1.5,r*.11);
+    paint.beginPath();paint.arc(0,0,r*.96,0,Math.PI*2);const grad=paint.createRadialGradient(-r*.34,-r*.4,r*.04,0,0,r*1.2);
+    grad.addColorStop(0,pal[0]);grad.addColorStop(.68,pal[1]);grad.addColorStop(1,pal[2]);paint.fillStyle=grad;paint.fill();
+    paint.shadowColor='transparent';paint.shadowBlur=0;paint.shadowOffsetY=0;paint.lineWidth=Math.max(1.7,r*.065);paint.strokeStyle='#54314b';paint.stroke();
+    paint.save();paint.beginPath();paint.arc(0,0,r*.91,0,Math.PI*2);paint.clip();
+    if(level===1){paint.fillStyle='#234b9d';paint.beginPath();for(let i=0;i<7;i++){const a=-Math.PI/2+i*Math.PI*2/7;paint.lineTo(Math.cos(a)*r*.2,-r*.72+Math.sin(a)*r*.2);}paint.closePath();paint.fill();}
+    if(level===4){paint.fillStyle='rgba(255,235,151,.92)';for(const [sx,sy] of [[-.43,-.38],[0,-.48],[.42,-.34],[-.48,.02],[-.18,.08],[.2,.05],[.47,.12],[-.29,.42],[.12,.43]]){paint.beginPath();paint.ellipse(sx*r,sy*r,Math.max(1,r*.035),Math.max(1.5,r*.065),-.2,0,Math.PI*2);paint.fill();}}
+    if(level===7){paint.fillStyle='#55cb57';paint.strokeStyle='#238b43';paint.lineWidth=Math.max(1,r*.035);for(let i=0;i<8;i++){const a=-Math.PI/2+i*Math.PI/4,sx=Math.cos(a)*r*.69,sy=Math.sin(a)*r*.69;paint.beginPath();paint.ellipse(sx,sy,r*.1,r*.22,a+.7,0,Math.PI*2);paint.fill();paint.stroke();}}
+    if(level===8){paint.strokeStyle='rgba(255,211,154,.34)';paint.lineWidth=Math.max(1,r*.035);for(let k=-2;k<=2;k++){paint.beginPath();paint.quadraticCurveTo(k*r*.22-r*.18,-r*.45,k*r*.2+r*.12,r*.5);paint.stroke();}paint.fillStyle='#392115';for(const ex of [-.2,0,.2]){paint.beginPath();paint.arc(ex*r,r*.15,r*.045,0,Math.PI*2);paint.fill();}}
+    if(level===9){paint.strokeStyle='rgba(172,99,17,.58)';paint.lineWidth=Math.max(1,r*.045);for(let k=-3;k<=3;k++){paint.beginPath();paint.moveTo(-r,k*r*.25);paint.lineTo(r,k*r*.25+r*.5);paint.moveTo(k*r*.25,-r);paint.lineTo(k*r*.25+r*.5,r);paint.stroke();}paint.fillStyle='#3dbd50';paint.strokeStyle='#218344';for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.32;paint.beginPath();paint.ellipse(Math.cos(a)*r*.18,-r*.72+Math.sin(a)*r*.1,r*.09,r*.22,a,0,Math.PI*2);paint.fill();paint.stroke();}}
+    if(level===10){paint.strokeStyle='rgba(5,106,54,.5)';paint.lineWidth=Math.max(2,r*.105);for(let i=-2;i<=2;i++){paint.beginPath();paint.moveTo(i*r*.43,-r);paint.quadraticCurveTo(i*r*.25,0,i*r*.43,r);paint.stroke();}}
+    if([0,2,3,5,6,10].includes(level)){paint.strokeStyle='#80501d';paint.lineWidth=Math.max(1.3,r*.06);paint.beginPath();paint.moveTo(0,-r*.68);paint.quadraticCurveTo(r*.02,-r*.84,r*.12,-r*.91);paint.stroke();paint.fillStyle='#42c84d';paint.strokeStyle='#167a37';paint.lineWidth=Math.max(1,r*.035);paint.beginPath();paint.ellipse(r*.24,-r*.76,r*.18,r*.075,-.48,0,Math.PI*2);paint.fill();paint.stroke();}
+    // Face and highlights are part of the rotating surface, not a screen-fixed overlay.
     paint.beginPath();paint.ellipse(-r*.3,-r*.4,r*.24,r*.12,-.65,0,Math.PI*2);paint.fillStyle='rgba(255,255,255,.62)';paint.fill();
     paint.beginPath();paint.ellipse(-r*.46,-r*.12,r*.065,r*.12,-.4,0,Math.PI*2);paint.fillStyle='rgba(255,255,255,.46)';paint.fill();
-    const eyeY=r*.07,eyeX=r*.25,eyeR=Math.max(1.35,r*.105);
-    paint.fillStyle='#302039';
+    const eyeY=r*.07,eyeX=r*.25,eyeR=Math.max(1.35,r*.105);paint.fillStyle='#302039';
     for(const ex of [-eyeX,eyeX]){paint.beginPath();paint.ellipse(ex,eyeY,eyeR*.78,eyeR*1.2,0,0,Math.PI*2);paint.fill();paint.beginPath();paint.arc(ex-eyeR*.2,eyeY-eyeR*.38,eyeR*.31,0,Math.PI*2);paint.fillStyle='#fff';paint.fill();paint.fillStyle='#302039';}
-    paint.fillStyle='rgba(255,102,133,.5)';
-    paint.beginPath();paint.ellipse(-r*.48,r*.27,r*.13,r*.075,0,0,Math.PI*2);paint.fill();
-    paint.beginPath();paint.ellipse(r*.48,r*.27,r*.13,r*.075,0,0,Math.PI*2);paint.fill();
-    paint.beginPath();paint.moveTo(-r*.17,r*.34);paint.quadraticCurveTo(0,r*.61,r*.19,r*.34);
-    paint.strokeStyle='#65213d';paint.lineWidth=Math.max(1.1,r*.06);paint.lineCap='round';paint.stroke();
-    paint.restore();
+    paint.fillStyle='rgba(255,102,133,.5)';paint.beginPath();paint.ellipse(-r*.48,r*.27,r*.13,r*.075,0,0,Math.PI*2);paint.fill();paint.beginPath();paint.ellipse(r*.48,r*.27,r*.13,r*.075,0,0,Math.PI*2);paint.fill();
+    paint.beginPath();paint.moveTo(-r*.17,r*.34);paint.quadraticCurveTo(0,r*.61,r*.19,r*.34);paint.strokeStyle='#65213d';paint.lineWidth=Math.max(1.1,r*.06);paint.lineCap='round';paint.stroke();
+    paint.restore();paint.restore();
   }
 
   function paintPreviewFruit(host, level, radius) {
@@ -1003,7 +868,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     if (!iconCanvas) return;
     const iconContext = iconCanvas.getContext('2d');
     iconContext.clearRect(0, 0, iconCanvas.width, iconCanvas.height);
-    drawFruit({ x: 32, y: 34, radius, level: Number(level), angle: -.05, squashX: 1, squashY: 1 }, iconContext);
+    drawFruit({ x: 32, y: 34, radius, level: Number(level), angle: -.05 }, iconContext);
     host.setAttribute('aria-label', `Next fruit: ${FRUITS[level].name}`);
   }
 
@@ -1015,7 +880,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
       iconContext.clearRect(0, 0, iconCanvas.width, iconCanvas.height);
       const level = Number(node.dataset.level);
       const radius = 8 + level * 1.55; // the evolution strip visibly grows from tiny cherry to large watermelon
-      drawFruit({ x: 32, y: 34, radius, level, angle: -.06, squashX: 1, squashY: 1 }, iconContext);
+      drawFruit({ x: 32, y: 34, radius, level, angle: -.06 }, iconContext);
     });
   }
 
@@ -1072,8 +937,12 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   function render() {
     drawBackground(); drawDangerLine(); drawAim();
     // Draw smaller fruits first so the closest fruit is visually on top.
-    const sorted = bodies.slice().sort((a, b) => a.radius - b.radius);
-    for (const body of sorted) drawFruit(body);
+    const sorted = bodies.slice().sort((a,b)=>a.radius-b.radius);
+    const alpha=accumulator/CONFIG.fixedStep;
+    for(const body of sorted){const visual={...body,
+      x:body.prevX==null?body.x:body.prevX+(body.x-body.prevX)*alpha,
+      y:body.prevY==null?body.y:body.prevY+(body.y-body.prevY)*alpha,
+      angle:body.prevAngle==null?body.angle:body.prevAngle+(body.angle-body.prevAngle)*alpha};drawFruit(visual);}
     drawParticles(); drawBombAim();
     if (state === 'playing' && bodies.length >= CONFIG.maxBodies - 4) {
       ctx.save(); ctx.fillStyle = 'rgba(255,215,122,.88)'; ctx.font = '900 10px system-ui'; ctx.textAlign = 'center';
@@ -1090,12 +959,12 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
     if (state === 'playing') {
       accumulator += frameTime;
       let steps = 0;
-      while (accumulator >= CONFIG.fixedStep && steps < 3) {
+      while (accumulator >= CONFIG.fixedStep && steps < CONFIG.maxSubSteps) {
         elapsed += CONFIG.fixedStep;
         updatePhysics(CONFIG.fixedStep);
         accumulator -= CONFIG.fixedStep; steps++;
       }
-      if (steps >= 3) accumulator = 0; // Drop excess backlog instead of freezing after a background tab.
+      if (steps >= CONFIG.maxSubSteps) accumulator = Math.min(accumulator, CONFIG.fixedStep); // Bound catch-up work on slower phones.
       lastFrameStats = { steps, bodies: bodies.length };
     } else {
       // Keep particles moving gently on overlays without advancing the puzzle.
@@ -1215,7 +1084,7 @@ button:focus-visible{outline:3px solid #ffcf45;outline-offset:3px}
   // A tiny read-only hook supports automated smoke tests; it exposes no game controls.
   Object.defineProperty(window, '__FRUIT_MERGE_2_STATUS__', {
     configurable: false, enumerable: false,
-    get: () => ({ state, score, best, fruits: bodies.length, width, height, hud: scoreEl.textContent, bombs, swaps, currentLevel, nextLevel, afterNextLevel, combo, gameMode, dropCount, modeTimer, undoUsed, hasUndo: !!undoSnapshot, reviveUsed, completedThisRun, fruitLevels: FRUITS.map(fruit => ({ name: fruit.name, radius: fruit.radius })), bodyKinematics: bodies.slice(0,5).map(body => ({id:body.id,level:body.level,x:body.x,y:body.y,angle:body.angle,angularVelocity:body.angularVelocity})), stats: { ...stats } })
+    get: () => ({ state, score, best, fruits: bodies.length, width, height, hud: scoreEl.textContent, bombs, swaps, currentLevel, nextLevel, afterNextLevel, combo, gameMode, dropCount, modeTimer, undoUsed, hasUndo: !!undoSnapshot, reviveUsed, completedThisRun, fruitLevels: FRUITS.map(fruit => ({ name: fruit.name, radius: fruit.radius })), bodyKinematics: bodies.slice(0,12).map(body => ({id:body.id,level:body.level,x:body.x,y:body.y,vx:body.vx,vy:body.vy,angle:body.angle,angularVelocity:body.angularVelocity,radius:body.radius,rollingSlip:body.vx-body.angularVelocity*body.radius})), physics: {fixedStep:CONFIG.fixedStep,gravity:CONFIG.gravity,restitution:CONFIG.restitution,contactFriction:CONFIG.contactFriction,collisionPasses:CONFIG.collisionPasses,maxAngularSpeed:CONFIG.maxAngularSpeed}, stats: { ...stats } })
   });
 })();
 </script>
