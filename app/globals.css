@@ -1,0 +1,13 @@
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#090d18;color:#f5f7ff;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body{min-height:100dvh}
+.game-shell{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#202c50 0%,#0b1020 48%,#070a12 100%)}
+.topbar{height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #ffffff18;background:#090d18cc}
+.brand{font-weight:900;letter-spacing:.04em;color:#f7d77b;text-decoration:none;font-size:19px}.brand span{color:#43d8cf}
+.edition{font-size:11px;letter-spacing:.16em;color:#b9c7eb;font-weight:800}
+.game-frame{position:relative;flex:1;min-height:0;width:100%;display:flex;justify-content:center;overflow:hidden}
+.game-iframe{display:block;border:0;width:100%;height:100%;min-height:calc(100dvh - 82px);background:#111a32}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#dce7ff;z-index:0}
+footer{height:28px;flex:0 0 28px;display:grid;place-items:center;color:#8794b5;font-size:10px;letter-spacing:.04em}
+@media(min-width:700px){.game-frame{padding:12px}.game-iframe{max-width:620px;min-height:calc(100dvh - 106px);border-radius:18px;box-shadow:0 16px 55px #0008}}
+@media(max-height:620px) and (orientation:landscape){.topbar,footer{display:none}.game-iframe{min-height:100dvh}}
